@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+package gophkeeper;
+
+option go_package = "github.com/vrnvgasu/gophKeeper/internal/proto;proto";
+
+enum SecretType {
+  SECRET_TYPE_UNSPECIFIED = 0;
+  SECRET_TYPE_CREDENTIALS = 1;
+  SECRET_TYPE_TEXT = 2;
+  SECRET_TYPE_BINARY = 3;
+  SECRET_TYPE_CARD = 4;
+}
+
+message Secret {
+  int64 id = 1;
+  SecretType type = 2;
+  string name = 3;
+  string meta = 4;
+  bytes data = 5;
+  int64 version = 6;
+  bool deleted = 7;
+  int64 updated_at = 8;
+}
+
+message AuthRequest {
+  string login = 1;
+  string password = 2;
+}
+
+message AuthResponse {
+  string token = 1;
+}
+
+message CreateSecretRequest {
+  Secret secret = 1;
+}
+
+message SecretRef {
+  int64 id = 1;
+  int64 version = 2;
+}
+
+message UpdateSecretRequest {
+  Secret secret = 1;
+}
+
+message DeleteSecretRequest {
+  int64 id = 1;
+}
+
+message ListSecretsRequest {
+  int64 since_version = 1; // вернуть секреты с версией строго больше указанной
+}
+
+message ListSecretsResponse {
+  repeated Secret secrets = 1;
+}
+
+message Empty {}
+
+service AuthService {
+  rpc Register(AuthRequest) returns (AuthResponse);
+  rpc Login(AuthRequest) returns (AuthResponse);
+}
+
+service VaultService {
+  rpc CreateSecret(CreateSecretRequest) returns (SecretRef);
+  rpc UpdateSecret(UpdateSecretRequest) returns (SecretRef);
+  rpc DeleteSecret(DeleteSecretRequest) returns (Empty);
+  rpc ListSecrets(ListSecretsRequest) returns (ListSecretsResponse);
+}
