@@ -26,8 +26,6 @@ const (
 // AuthServiceClient is the client API for AuthService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
-//
-// AuthService — регистрация и аутентификация пользователей.
 type AuthServiceClient interface {
 	Register(ctx context.Context, in *AuthRequest, opts ...grpc.CallOption) (*AuthResponse, error)
 	Login(ctx context.Context, in *AuthRequest, opts ...grpc.CallOption) (*AuthResponse, error)
@@ -64,8 +62,6 @@ func (c *authServiceClient) Login(ctx context.Context, in *AuthRequest, opts ...
 // AuthServiceServer is the server API for AuthService service.
 // All implementations must embed UnimplementedAuthServiceServer
 // for forward compatibility.
-//
-// AuthService — регистрация и аутентификация пользователей.
 type AuthServiceServer interface {
 	Register(context.Context, *AuthRequest) (*AuthResponse, error)
 	Login(context.Context, *AuthRequest) (*AuthResponse, error)
@@ -163,22 +159,24 @@ var AuthService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	VaultService_CreateSecret_FullMethodName = "/gophkeeper.VaultService/CreateSecret"
-	VaultService_UpdateSecret_FullMethodName = "/gophkeeper.VaultService/UpdateSecret"
-	VaultService_DeleteSecret_FullMethodName = "/gophkeeper.VaultService/DeleteSecret"
-	VaultService_ListSecrets_FullMethodName  = "/gophkeeper.VaultService/ListSecrets"
+	VaultService_CreateSecret_FullMethodName   = "/gophkeeper.VaultService/CreateSecret"
+	VaultService_UpdateSecret_FullMethodName   = "/gophkeeper.VaultService/UpdateSecret"
+	VaultService_DeleteSecret_FullMethodName   = "/gophkeeper.VaultService/DeleteSecret"
+	VaultService_ListSecrets_FullMethodName    = "/gophkeeper.VaultService/ListSecrets"
+	VaultService_UploadSecret_FullMethodName   = "/gophkeeper.VaultService/UploadSecret"
+	VaultService_DownloadSecret_FullMethodName = "/gophkeeper.VaultService/DownloadSecret"
 )
 
 // VaultServiceClient is the client API for VaultService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
-//
-// VaultService — хранение и синхронизация приватных данных.
 type VaultServiceClient interface {
 	CreateSecret(ctx context.Context, in *CreateSecretRequest, opts ...grpc.CallOption) (*SecretRef, error)
 	UpdateSecret(ctx context.Context, in *UpdateSecretRequest, opts ...grpc.CallOption) (*SecretRef, error)
 	DeleteSecret(ctx context.Context, in *DeleteSecretRequest, opts ...grpc.CallOption) (*Empty, error)
-	ListSecrets(ctx context.Context, in *ListSecretsRequest, opts ...grpc.CallOption) (*ListSecretsResponse, error)
+	ListSecrets(ctx context.Context, in *ListSecretsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Secret], error)
+	UploadSecret(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[UploadSecretRequest, SecretRef], error)
+	DownloadSecret(ctx context.Context, in *DownloadSecretRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DataChunk], error)
 }
 
 type vaultServiceClient struct {
@@ -219,26 +217,67 @@ func (c *vaultServiceClient) DeleteSecret(ctx context.Context, in *DeleteSecretR
 	return out, nil
 }
 
-func (c *vaultServiceClient) ListSecrets(ctx context.Context, in *ListSecretsRequest, opts ...grpc.CallOption) (*ListSecretsResponse, error) {
+func (c *vaultServiceClient) ListSecrets(ctx context.Context, in *ListSecretsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Secret], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListSecretsResponse)
-	err := c.cc.Invoke(ctx, VaultService_ListSecrets_FullMethodName, in, out, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &VaultService_ServiceDesc.Streams[0], VaultService_ListSecrets_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
-	return out, nil
+	x := &grpc.GenericClientStream[ListSecretsRequest, Secret]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
 }
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type VaultService_ListSecretsClient = grpc.ServerStreamingClient[Secret]
+
+func (c *vaultServiceClient) UploadSecret(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[UploadSecretRequest, SecretRef], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &VaultService_ServiceDesc.Streams[1], VaultService_UploadSecret_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[UploadSecretRequest, SecretRef]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type VaultService_UploadSecretClient = grpc.ClientStreamingClient[UploadSecretRequest, SecretRef]
+
+func (c *vaultServiceClient) DownloadSecret(ctx context.Context, in *DownloadSecretRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DataChunk], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &VaultService_ServiceDesc.Streams[2], VaultService_DownloadSecret_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[DownloadSecretRequest, DataChunk]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type VaultService_DownloadSecretClient = grpc.ServerStreamingClient[DataChunk]
 
 // VaultServiceServer is the server API for VaultService service.
 // All implementations must embed UnimplementedVaultServiceServer
 // for forward compatibility.
-//
-// VaultService — хранение и синхронизация приватных данных.
 type VaultServiceServer interface {
 	CreateSecret(context.Context, *CreateSecretRequest) (*SecretRef, error)
 	UpdateSecret(context.Context, *UpdateSecretRequest) (*SecretRef, error)
 	DeleteSecret(context.Context, *DeleteSecretRequest) (*Empty, error)
-	ListSecrets(context.Context, *ListSecretsRequest) (*ListSecretsResponse, error)
+	ListSecrets(*ListSecretsRequest, grpc.ServerStreamingServer[Secret]) error
+	UploadSecret(grpc.ClientStreamingServer[UploadSecretRequest, SecretRef]) error
+	DownloadSecret(*DownloadSecretRequest, grpc.ServerStreamingServer[DataChunk]) error
 	mustEmbedUnimplementedVaultServiceServer()
 }
 
@@ -258,8 +297,14 @@ func (UnimplementedVaultServiceServer) UpdateSecret(context.Context, *UpdateSecr
 func (UnimplementedVaultServiceServer) DeleteSecret(context.Context, *DeleteSecretRequest) (*Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteSecret not implemented")
 }
-func (UnimplementedVaultServiceServer) ListSecrets(context.Context, *ListSecretsRequest) (*ListSecretsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListSecrets not implemented")
+func (UnimplementedVaultServiceServer) ListSecrets(*ListSecretsRequest, grpc.ServerStreamingServer[Secret]) error {
+	return status.Error(codes.Unimplemented, "method ListSecrets not implemented")
+}
+func (UnimplementedVaultServiceServer) UploadSecret(grpc.ClientStreamingServer[UploadSecretRequest, SecretRef]) error {
+	return status.Error(codes.Unimplemented, "method UploadSecret not implemented")
+}
+func (UnimplementedVaultServiceServer) DownloadSecret(*DownloadSecretRequest, grpc.ServerStreamingServer[DataChunk]) error {
+	return status.Error(codes.Unimplemented, "method DownloadSecret not implemented")
 }
 func (UnimplementedVaultServiceServer) mustEmbedUnimplementedVaultServiceServer() {}
 func (UnimplementedVaultServiceServer) testEmbeddedByValue()                      {}
@@ -336,23 +381,34 @@ func _VaultService_DeleteSecret_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
-func _VaultService_ListSecrets_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListSecretsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
+func _VaultService_ListSecrets_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(ListSecretsRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
 	}
-	if interceptor == nil {
-		return srv.(VaultServiceServer).ListSecrets(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: VaultService_ListSecrets_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(VaultServiceServer).ListSecrets(ctx, req.(*ListSecretsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
+	return srv.(VaultServiceServer).ListSecrets(m, &grpc.GenericServerStream[ListSecretsRequest, Secret]{ServerStream: stream})
 }
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type VaultService_ListSecretsServer = grpc.ServerStreamingServer[Secret]
+
+func _VaultService_UploadSecret_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(VaultServiceServer).UploadSecret(&grpc.GenericServerStream[UploadSecretRequest, SecretRef]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type VaultService_UploadSecretServer = grpc.ClientStreamingServer[UploadSecretRequest, SecretRef]
+
+func _VaultService_DownloadSecret_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(DownloadSecretRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(VaultServiceServer).DownloadSecret(m, &grpc.GenericServerStream[DownloadSecretRequest, DataChunk]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type VaultService_DownloadSecretServer = grpc.ServerStreamingServer[DataChunk]
 
 // VaultService_ServiceDesc is the grpc.ServiceDesc for VaultService service.
 // It's only intended for direct use with grpc.RegisterService,
@@ -373,11 +429,23 @@ var VaultService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "DeleteSecret",
 			Handler:    _VaultService_DeleteSecret_Handler,
 		},
+	},
+	Streams: []grpc.StreamDesc{
 		{
-			MethodName: "ListSecrets",
-			Handler:    _VaultService_ListSecrets_Handler,
+			StreamName:    "ListSecrets",
+			Handler:       _VaultService_ListSecrets_Handler,
+			ServerStreams: true,
+		},
+		{
+			StreamName:    "UploadSecret",
+			Handler:       _VaultService_UploadSecret_Handler,
+			ClientStreams: true,
+		},
+		{
+			StreamName:    "DownloadSecret",
+			Handler:       _VaultService_DownloadSecret_Handler,
+			ServerStreams: true,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
 	Metadata: "proto/gophkeeper.proto",
 }

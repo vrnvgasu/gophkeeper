@@ -48,6 +48,45 @@ func AuthInterceptor(tokens *jwt.Manager) grpc.UnaryServerInterceptor {
 	}
 }
 
+// AuthStreamInterceptor — аналог AuthInterceptor для стриминговых методов.
+func AuthStreamInterceptor(tokens *jwt.Manager) grpc.StreamServerInterceptor {
+	return func(
+		srv interface{},
+		ss grpc.ServerStream,
+		info *grpc.StreamServerInfo,
+		handler grpc.StreamHandler,
+	) error {
+		if publicMethods[info.FullMethod] {
+			return handler(srv, ss)
+		}
+
+		token, err := tokenFromContext(ss.Context())
+		if err != nil {
+			return err
+		}
+
+		userID, err := tokens.Parse(token)
+		if err != nil {
+			return status.Error(codes.Unauthenticated, "invalid token")
+		}
+
+		return handler(srv, &authServerStream{
+			ServerStream: ss,
+			ctx:          context.WithValue(ss.Context(), userIDKey{}, userID),
+		})
+	}
+}
+
+// authServerStream оборачивает grpc.ServerStream, подменяя контекст.
+type authServerStream struct {
+	grpc.ServerStream
+	ctx context.Context
+}
+
+func (s *authServerStream) Context() context.Context {
+	return s.ctx
+}
+
 func UserIDFromContext(ctx context.Context) (int64, bool) {
 	id, ok := ctx.Value(userIDKey{}).(int64)
 

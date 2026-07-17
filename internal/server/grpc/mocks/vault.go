@@ -11,6 +11,7 @@ package mocks
 
 import (
 	context "context"
+	iter "iter"
 	reflect "reflect"
 
 	models "github.com/vrnvgasu/gophKeeper/internal/model"
@@ -70,11 +71,26 @@ func (mr *MockVaultServiceMockRecorder) Delete(ctx, userID, id any) *gomock.Call
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockVaultService)(nil).Delete), ctx, userID, id)
 }
 
+// Get mocks base method.
+func (m *MockVaultService) Get(ctx context.Context, userID, id int64) (*models.Secret, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Get", ctx, userID, id)
+	ret0, _ := ret[0].(*models.Secret)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Get indicates an expected call of Get.
+func (mr *MockVaultServiceMockRecorder) Get(ctx, userID, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Get", reflect.TypeOf((*MockVaultService)(nil).Get), ctx, userID, id)
+}
+
 // List mocks base method.
-func (m *MockVaultService) List(ctx context.Context, userID, sinceVersion int64) (models.SecretList, error) {
+func (m *MockVaultService) List(ctx context.Context, userID, sinceVersion int64) (iter.Seq2[*models.Secret, error], error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "List", ctx, userID, sinceVersion)
-	ret0, _ := ret[0].(models.SecretList)
+	ret0, _ := ret[0].(iter.Seq2[*models.Secret, error])
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

@@ -4,10 +4,13 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"io"
+	"os"
 	"slices"
 
 	"github.com/spf13/cobra"
 
+	"github.com/vrnvgasu/gophKeeper/internal/config"
 	models "github.com/vrnvgasu/gophKeeper/internal/model"
 )
 
@@ -53,15 +56,15 @@ func newListCmd() *cobra.Command {
 
 func newGetCmd() *cobra.Command {
 	var (
-		name string
-		id   int64
+		name, output string
+		id           int64
 	)
 
 	cmd := &cobra.Command{
 		Use:   "get",
-		Short: "Показать содержимое секрета из локального кеша",
-		RunE: func(_ *cobra.Command, _ []string) error {
-			store, _, err := openStore()
+		Short: "Показать содержимое секрета (бинарные данные скачиваются с сервера)",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			store, cnf, err := openStore()
 			if err != nil {
 				return err
 			}
@@ -76,6 +79,12 @@ func newGetCmd() *cobra.Command {
 				return err
 			}
 
+			// Содержимое бинарных секретов не хранится в кеше —
+			// скачиваем его с сервера потоком.
+			if secret.Type == models.Binary {
+				return downloadBinary(cmd, cnf, secret, output)
+			}
+
 			fmt.Println(formatSecret(secret))
 
 			return nil
@@ -84,8 +93,40 @@ func newGetCmd() *cobra.Command {
 
 	cmd.Flags().StringVarP(&name, "name", "n", "", "имя секрета")
 	cmd.Flags().Int64Var(&id, "id", 0, "идентификатор секрета")
+	cmd.Flags().StringVarP(&output, "output", "o", "", "файл для сохранения бинарных данных (по умолчанию stdout)")
 
 	return cmd
+}
+
+func downloadBinary(cmd *cobra.Command, cnf *config.ClientCnf, secret *models.Secret, output string) error {
+	client, err := requireAuth(cnf)
+	if err != nil {
+		return err
+	}
+	defer client.Close()
+
+	ctx, cancel := cmdContext(cmd)
+	defer cancel()
+
+	var w io.Writer = os.Stdout
+	if output != "" {
+		f, err := os.Create(output)
+		if err != nil {
+			return fmt.Errorf("create file: %w", err)
+		}
+		defer f.Close()
+		w = f
+	}
+
+	if err = client.Download(ctx, secret.ID, w); err != nil {
+		return err
+	}
+
+	if output != "" {
+		fmt.Printf("бинарные данные секрета #%d сохранены в %s\n", secret.ID, output)
+	}
+
+	return nil
 }
 
 func newDeleteCmd() *cobra.Command {

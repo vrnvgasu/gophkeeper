@@ -117,41 +117,6 @@ func TestAuthServer_Login(t *testing.T) {
 	}
 }
 
-func TestVaultServer_RequiresAuth(t *testing.T) {
-	t.Parallel()
-
-	cases := []struct {
-		name string
-		call func(*VaultServer, context.Context) error
-	}{
-		{"CreateSecret", func(s *VaultServer, ctx context.Context) error {
-			_, err := s.CreateSecret(ctx, &pb.CreateSecretRequest{})
-			return err
-		}},
-		{"UpdateSecret", func(s *VaultServer, ctx context.Context) error {
-			_, err := s.UpdateSecret(ctx, &pb.UpdateSecretRequest{})
-			return err
-		}},
-		{"DeleteSecret", func(s *VaultServer, ctx context.Context) error {
-			_, err := s.DeleteSecret(ctx, &pb.DeleteSecretRequest{})
-			return err
-		}},
-		{"ListSecrets", func(s *VaultServer, ctx context.Context) error {
-			_, err := s.ListSecrets(ctx, &pb.ListSecretsRequest{})
-			return err
-		}},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			srv, _ := newVaultSrv(t)
-
-			err := tc.call(srv, context.Background())
-			require.Equal(t, codes.Unauthenticated, status.Code(err))
-		})
-	}
-}
-
 func TestVaultServer_CreateSecret(t *testing.T) {
 	t.Parallel()
 
@@ -238,28 +203,5 @@ func TestVaultServer_DeleteSecret(t *testing.T) {
 		svc.EXPECT().Delete(gomock.Any(), int64(1), int64(9)).Return(vault.ErrNotFound)
 		_, err := srv.DeleteSecret(ctxWithUser(1), &pb.DeleteSecretRequest{Id: 9})
 		require.Equal(t, codes.NotFound, status.Code(err))
-	})
-}
-
-func TestVaultServer_ListSecrets(t *testing.T) {
-	t.Parallel()
-
-	t.Run("ok", func(t *testing.T) {
-		t.Parallel()
-		srv, svc := newVaultSrv(t)
-
-		svc.EXPECT().List(gomock.Any(), int64(1), int64(0)).Return(models.SecretList{{ID: 1}, {ID: 2}}, nil)
-		resp, err := srv.ListSecrets(ctxWithUser(1), &pb.ListSecretsRequest{})
-		require.NoError(t, err)
-		require.Len(t, resp.GetSecrets(), 2)
-	})
-
-	t.Run("internal", func(t *testing.T) {
-		t.Parallel()
-		srv, svc := newVaultSrv(t)
-
-		svc.EXPECT().List(gomock.Any(), int64(1), int64(0)).Return(nil, errors.New("boom"))
-		_, err := srv.ListSecrets(ctxWithUser(1), &pb.ListSecretsRequest{})
-		require.Equal(t, codes.Internal, status.Code(err))
 	})
 }

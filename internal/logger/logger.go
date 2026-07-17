@@ -1,29 +1,22 @@
-// Package logger предоставляет глобальный логгер на основе zap.
+// Package logger предоставляет глобальный логгер на основе log/slog.
 package logger
 
 import (
-	"go.uber.org/zap"
+	"log/slog"
+	"os"
 )
 
 // Log — глобальный логгер приложения.
-var Log *zap.SugaredLogger = zap.NewNop().Sugar()
+var Log = slog.New(slog.DiscardHandler)
 
 func Initialize(level string) error {
-	lvl, err := zap.ParseAtomicLevel(level)
-	if err != nil {
+	var lvl slog.Level
+	if err := lvl.UnmarshalText([]byte(level)); err != nil {
 		return err
 	}
 
-	cfg := zap.NewProductionConfig()
-	cfg.Level = lvl
-	zl, err := cfg.Build()
-	if err != nil {
-		return err
-	}
-	sugar := zl.Sugar()
-	defer sugar.Sync()
-
-	Log = sugar
+	Log = slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: lvl}))
+	slog.SetDefault(Log)
 
 	return nil
 }

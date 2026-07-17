@@ -15,8 +15,14 @@
 
 Каждый секрет получает монотонно растущую версию (`secrets_version_seq`).
 Клиент хранит номер последней синхронизации и запрашивает у сервера только
-секреты с большей версией (`ListSecrets(since_version)`). Удаление выполняется
-через tombstone (`deleted = true`), что корректно распространяется на все клиенты.
+секреты с большей версией (`ListSecrets(since_version)` — серверный стрим).
+Удаление выполняется через tombstone (`deleted = true`), что корректно
+распространяется на все клиенты.
+
+Бинарные секреты передаются потоково чанками по 64КБ (`UploadSecret` —
+клиентский стрим, `DownloadSecret` — серверный), поэтому их размер не ограничен
+лимитом gRPC-сообщения. В локальном кеше хранятся только их метаданные;
+содержимое скачивается по запросу (`get -o <файл>`).
 
 ## Сборка
 
@@ -67,11 +73,13 @@ make infra-up
 # обновление содержимого секрета (поиск по имени или --id)
 ./bin/gophkeeper update credentials -n github -l alice -p newtoken456
 ./bin/gophkeeper update text        -n note   -t "новый текст"
+./bin/gophkeeper update binary      -n key    -f ./id_rsa_new
 
 # синхронизация, просмотр, удаление
 ./bin/gophkeeper sync
 ./bin/gophkeeper list
 ./bin/gophkeeper get    -n github
+./bin/gophkeeper get    -n key -o ./id_rsa_copy   # бинарные данные — потоком с сервера
 ./bin/gophkeeper delete -n note
 ```
 

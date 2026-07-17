@@ -109,9 +109,14 @@ func TestEndToEnd_FullFlow(t *testing.T) {
 		require.NoError(t, run(t, s...), "%v", s)
 	}
 
-	// Бинарный секрет из файла.
+	// Бинарный секрет крупнее лимита gRPC-сообщения (~4МБ) —
+	// загружается потоком чанками.
+	binData := make([]byte, 5<<20)
+	for i := range binData {
+		binData[i] = byte(i)
+	}
 	binFile := home + "/data.bin"
-	require.NoError(t, os.WriteFile(binFile, []byte{0x00, 0x01, 0x02, 0x03}, 0o600))
+	require.NoError(t, os.WriteFile(binFile, binData, 0o600))
 	require.NoError(t, run(t, "add", "binary", "-n", "blob", "-f", binFile))
 
 	// Синхронизация — локальный кеш должен получить 4 секрета.
@@ -119,6 +124,27 @@ func TestEndToEnd_FullFlow(t *testing.T) {
 	cache, err := store.LoadCache()
 	require.NoError(t, err)
 	require.Len(t, cache, 4)
+
+	// Содержимое бинарного секрета не хранится в кеше — только метаданные.
+	blob, err := findSecret(cache, "blob", 0)
+	require.NoError(t, err)
+	require.Empty(t, blob.Data, "binary content must not be cached")
+
+	// Скачиваем бинарные данные потоком и сверяем побайтово.
+	outFile := home + "/data.out"
+	require.NoError(t, run(t, "get", "-n", "blob", "-o", outFile))
+	got, err := os.ReadFile(outFile)
+	require.NoError(t, err)
+	require.Equal(t, binData, got, "binary streaming roundtrip failed")
+
+	// Потоковое обновление бинарного секрета и повторное скачивание.
+	binData2 := []byte("updated binary payload")
+	require.NoError(t, os.WriteFile(binFile, binData2, 0o600))
+	require.NoError(t, run(t, "update", "binary", "-n", "blob", "-f", binFile))
+	require.NoError(t, run(t, "get", "-n", "blob", "-o", outFile))
+	got, err = os.ReadFile(outFile)
+	require.NoError(t, err)
+	require.Equal(t, binData2, got, "binary update roundtrip failed")
 
 	// Проверяем, что данные учетки расшифровались end-to-end.
 	var credID int64

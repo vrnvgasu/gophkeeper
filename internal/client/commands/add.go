@@ -89,16 +89,11 @@ func newAddBinaryCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "binary",
-		Short: "Добавить бинарные данные из файла",
+		Short: "Добавить бинарные данные из файла (потоковая загрузка)",
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			data, err := os.ReadFile(file)
-			if err != nil {
-				return fmt.Errorf("read file: %w", err)
-			}
-
-			return createSecret(cmd, &models.Secret{
-				Type: models.Binary, Name: name, Meta: meta, Data: data,
-			})
+			return uploadBinary(cmd, &models.Secret{
+				Type: models.Binary, Name: name, Meta: meta,
+			}, file)
 		},
 	}
 
@@ -164,6 +159,41 @@ func createSecret(cmd *cobra.Command, secret *models.Secret) error {
 	}
 
 	fmt.Printf("секрет создан: id=%d version=%d\n", id, version)
+
+	return nil
+}
+
+func uploadBinary(cmd *cobra.Command, secret *models.Secret, file string) error {
+	_, cnf, err := openStore()
+	if err != nil {
+		return err
+	}
+
+	client, err := requireAuth(cnf)
+	if err != nil {
+		return err
+	}
+	defer client.Close()
+
+	f, err := os.Open(file)
+	if err != nil {
+		return fmt.Errorf("open file: %w", err)
+	}
+	defer f.Close()
+
+	ctx, cancel := cmdContext(cmd)
+	defer cancel()
+
+	id, version, err := client.Upload(ctx, secret, f)
+	if err != nil {
+		return err
+	}
+
+	if secret.ID == 0 {
+		fmt.Printf("секрет создан: id=%d version=%d\n", id, version)
+	} else {
+		fmt.Printf("секрет #%d обновлен: version=%d (выполните `sync`)\n", id, version)
+	}
 
 	return nil
 }

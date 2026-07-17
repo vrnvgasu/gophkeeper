@@ -52,12 +52,3 @@ func ToProto(m *models.Secret) *pb.Secret {
 		UpdatedAt: m.UpdatedAt,
 	}
 }
-
-func ToProtoList(list models.SecretList) []*pb.Secret {
-	out := make([]*pb.Secret, 0, len(list))
-	for i := range list {
-		out = append(out, ToProto(&list[i]))
-	}
-
-	return out
-}

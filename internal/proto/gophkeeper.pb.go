@@ -21,15 +21,14 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// SecretType — тип приватных данных.
 type SecretType int32
 
 const (
 	SecretType_SECRET_TYPE_UNSPECIFIED SecretType = 0
-	SecretType_SECRET_TYPE_CREDENTIALS SecretType = 1 // пара логин/пароль
-	SecretType_SECRET_TYPE_TEXT        SecretType = 2 // произвольный текст
-	SecretType_SECRET_TYPE_BINARY      SecretType = 3 // произвольные бинарные данные
-	SecretType_SECRET_TYPE_CARD        SecretType = 4 // данные банковской карты
+	SecretType_SECRET_TYPE_CREDENTIALS SecretType = 1
+	SecretType_SECRET_TYPE_TEXT        SecretType = 2
+	SecretType_SECRET_TYPE_BINARY      SecretType = 3
+	SecretType_SECRET_TYPE_CARD        SecretType = 4
 )
 
 // Enum value maps for SecretType.
@@ -77,17 +76,16 @@ func (SecretType) EnumDescriptor() ([]byte, []int) {
 	return file_proto_gophkeeper_proto_rawDescGZIP(), []int{0}
 }
 
-// Secret — единица приватных данных пользователя.
 type Secret struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	Type          SecretType             `protobuf:"varint,2,opt,name=type,proto3,enum=gophkeeper.SecretType" json:"type,omitempty"`
-	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`                             // уникальное в пределах пользователя имя
-	Meta          string                 `protobuf:"bytes,4,opt,name=meta,proto3" json:"meta,omitempty"`                             // произвольная метаинформация
-	Data          []byte                 `protobuf:"bytes,5,opt,name=data,proto3" json:"data,omitempty"`                             // полезная нагрузка (сериализованная на клиенте)
-	Version       int64                  `protobuf:"varint,6,opt,name=version,proto3" json:"version,omitempty"`                      // версия, назначается сервером
-	Deleted       bool                   `protobuf:"varint,7,opt,name=deleted,proto3" json:"deleted,omitempty"`                      // признак удаления (tombstone для синхронизации)
-	UpdatedAt     int64                  `protobuf:"varint,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"` // время последнего изменения, Unix-секунды
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Meta          string                 `protobuf:"bytes,4,opt,name=meta,proto3" json:"meta,omitempty"`
+	Data          []byte                 `protobuf:"bytes,5,opt,name=data,proto3" json:"data,omitempty"`
+	Version       int64                  `protobuf:"varint,6,opt,name=version,proto3" json:"version,omitempty"`
+	Deleted       bool                   `protobuf:"varint,7,opt,name=deleted,proto3" json:"deleted,omitempty"`
+	UpdatedAt     int64                  `protobuf:"varint,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -178,7 +176,6 @@ func (x *Secret) GetUpdatedAt() int64 {
 	return 0
 }
 
-// AuthRequest — данные для регистрации или аутентификации.
 type AuthRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Login         string                 `protobuf:"bytes,1,opt,name=login,proto3" json:"login,omitempty"`
@@ -231,7 +228,6 @@ func (x *AuthRequest) GetPassword() string {
 	return ""
 }
 
-// AuthResponse — результат аутентификации.
 type AuthResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
@@ -276,7 +272,6 @@ func (x *AuthResponse) GetToken() string {
 	return ""
 }
 
-// CreateSecretRequest — запрос на создание секрета.
 type CreateSecretRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Secret        *Secret                `protobuf:"bytes,1,opt,name=secret,proto3" json:"secret,omitempty"`
@@ -321,7 +316,6 @@ func (x *CreateSecretRequest) GetSecret() *Secret {
 	return nil
 }
 
-// SecretRef — ссылка на секрет и его версия после записи.
 type SecretRef struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -374,7 +368,6 @@ func (x *SecretRef) GetVersion() int64 {
 	return 0
 }
 
-// UpdateSecretRequest — запрос на обновление секрета.
 type UpdateSecretRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Secret        *Secret                `protobuf:"bytes,1,opt,name=secret,proto3" json:"secret,omitempty"`
@@ -419,7 +412,6 @@ func (x *UpdateSecretRequest) GetSecret() *Secret {
 	return nil
 }
 
-// DeleteSecretRequest — запрос на удаление секрета.
 type DeleteSecretRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -464,7 +456,6 @@ func (x *DeleteSecretRequest) GetId() int64 {
 	return 0
 }
 
-// ListSecretsRequest — запрос списка секретов для синхронизации.
 type ListSecretsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	SinceVersion  int64                  `protobuf:"varint,1,opt,name=since_version,json=sinceVersion,proto3" json:"since_version,omitempty"` // вернуть секреты с версией строго больше указанной
@@ -509,28 +500,33 @@ func (x *ListSecretsRequest) GetSinceVersion() int64 {
 	return 0
 }
 
-// ListSecretsResponse — список секретов.
-type ListSecretsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Secrets       []*Secret              `protobuf:"bytes,1,rep,name=secrets,proto3" json:"secrets,omitempty"`
+// UploadSecretRequest — сообщение клиентского стрима загрузки бинарного
+// секрета: первым идет info, затем чанки данных.
+type UploadSecretRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Payload:
+	//
+	//	*UploadSecretRequest_Info
+	//	*UploadSecretRequest_Chunk
+	Payload       isUploadSecretRequest_Payload `protobuf_oneof:"payload"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ListSecretsResponse) Reset() {
-	*x = ListSecretsResponse{}
+func (x *UploadSecretRequest) Reset() {
+	*x = UploadSecretRequest{}
 	mi := &file_proto_gophkeeper_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ListSecretsResponse) String() string {
+func (x *UploadSecretRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ListSecretsResponse) ProtoMessage() {}
+func (*UploadSecretRequest) ProtoMessage() {}
 
-func (x *ListSecretsResponse) ProtoReflect() protoreflect.Message {
+func (x *UploadSecretRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_proto_gophkeeper_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -542,14 +538,204 @@ func (x *ListSecretsResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ListSecretsResponse.ProtoReflect.Descriptor instead.
-func (*ListSecretsResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use UploadSecretRequest.ProtoReflect.Descriptor instead.
+func (*UploadSecretRequest) Descriptor() ([]byte, []int) {
 	return file_proto_gophkeeper_proto_rawDescGZIP(), []int{8}
 }
 
-func (x *ListSecretsResponse) GetSecrets() []*Secret {
+func (x *UploadSecretRequest) GetPayload() isUploadSecretRequest_Payload {
 	if x != nil {
-		return x.Secrets
+		return x.Payload
+	}
+	return nil
+}
+
+func (x *UploadSecretRequest) GetInfo() *UploadSecretInfo {
+	if x != nil {
+		if x, ok := x.Payload.(*UploadSecretRequest_Info); ok {
+			return x.Info
+		}
+	}
+	return nil
+}
+
+func (x *UploadSecretRequest) GetChunk() []byte {
+	if x != nil {
+		if x, ok := x.Payload.(*UploadSecretRequest_Chunk); ok {
+			return x.Chunk
+		}
+	}
+	return nil
+}
+
+type isUploadSecretRequest_Payload interface {
+	isUploadSecretRequest_Payload()
+}
+
+type UploadSecretRequest_Info struct {
+	Info *UploadSecretInfo `protobuf:"bytes,1,opt,name=info,proto3,oneof"`
+}
+
+type UploadSecretRequest_Chunk struct {
+	Chunk []byte `protobuf:"bytes,2,opt,name=chunk,proto3,oneof"`
+}
+
+func (*UploadSecretRequest_Info) isUploadSecretRequest_Payload() {}
+
+func (*UploadSecretRequest_Chunk) isUploadSecretRequest_Payload() {}
+
+type UploadSecretInfo struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"` // 0 — создать новый секрет, иначе обновить существующий
+	Type          SecretType             `protobuf:"varint,2,opt,name=type,proto3,enum=gophkeeper.SecretType" json:"type,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Meta          string                 `protobuf:"bytes,4,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UploadSecretInfo) Reset() {
+	*x = UploadSecretInfo{}
+	mi := &file_proto_gophkeeper_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UploadSecretInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UploadSecretInfo) ProtoMessage() {}
+
+func (x *UploadSecretInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_gophkeeper_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UploadSecretInfo.ProtoReflect.Descriptor instead.
+func (*UploadSecretInfo) Descriptor() ([]byte, []int) {
+	return file_proto_gophkeeper_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *UploadSecretInfo) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *UploadSecretInfo) GetType() SecretType {
+	if x != nil {
+		return x.Type
+	}
+	return SecretType_SECRET_TYPE_UNSPECIFIED
+}
+
+func (x *UploadSecretInfo) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *UploadSecretInfo) GetMeta() string {
+	if x != nil {
+		return x.Meta
+	}
+	return ""
+}
+
+type DownloadSecretRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DownloadSecretRequest) Reset() {
+	*x = DownloadSecretRequest{}
+	mi := &file_proto_gophkeeper_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DownloadSecretRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DownloadSecretRequest) ProtoMessage() {}
+
+func (x *DownloadSecretRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_gophkeeper_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DownloadSecretRequest.ProtoReflect.Descriptor instead.
+func (*DownloadSecretRequest) Descriptor() ([]byte, []int) {
+	return file_proto_gophkeeper_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *DownloadSecretRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+type DataChunk struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Chunk         []byte                 `protobuf:"bytes,1,opt,name=chunk,proto3" json:"chunk,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DataChunk) Reset() {
+	*x = DataChunk{}
+	mi := &file_proto_gophkeeper_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DataChunk) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DataChunk) ProtoMessage() {}
+
+func (x *DataChunk) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_gophkeeper_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DataChunk.ProtoReflect.Descriptor instead.
+func (*DataChunk) Descriptor() ([]byte, []int) {
+	return file_proto_gophkeeper_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *DataChunk) GetChunk() []byte {
+	if x != nil {
+		return x.Chunk
 	}
 	return nil
 }
@@ -562,7 +748,7 @@ type Empty struct {
 
 func (x *Empty) Reset() {
 	*x = Empty{}
-	mi := &file_proto_gophkeeper_proto_msgTypes[9]
+	mi := &file_proto_gophkeeper_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -574,7 +760,7 @@ func (x *Empty) String() string {
 func (*Empty) ProtoMessage() {}
 
 func (x *Empty) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_proto_msgTypes[9]
+	mi := &file_proto_gophkeeper_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -587,7 +773,7 @@ func (x *Empty) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Empty.ProtoReflect.Descriptor instead.
 func (*Empty) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_proto_rawDescGZIP(), []int{9}
+	return file_proto_gophkeeper_proto_rawDescGZIP(), []int{12}
 }
 
 var File_proto_gophkeeper_proto protoreflect.FileDescriptor
@@ -621,9 +807,20 @@ const file_proto_gophkeeper_proto_rawDesc = "" +
 	"\x13DeleteSecretRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\"9\n" +
 	"\x12ListSecretsRequest\x12#\n" +
-	"\rsince_version\x18\x01 \x01(\x03R\fsinceVersion\"C\n" +
-	"\x13ListSecretsResponse\x12,\n" +
-	"\asecrets\x18\x01 \x03(\v2\x12.gophkeeper.SecretR\asecrets\"\a\n" +
+	"\rsince_version\x18\x01 \x01(\x03R\fsinceVersion\"l\n" +
+	"\x13UploadSecretRequest\x122\n" +
+	"\x04info\x18\x01 \x01(\v2\x1c.gophkeeper.UploadSecretInfoH\x00R\x04info\x12\x16\n" +
+	"\x05chunk\x18\x02 \x01(\fH\x00R\x05chunkB\t\n" +
+	"\apayload\"v\n" +
+	"\x10UploadSecretInfo\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12*\n" +
+	"\x04type\x18\x02 \x01(\x0e2\x16.gophkeeper.SecretTypeR\x04type\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x12\n" +
+	"\x04meta\x18\x04 \x01(\tR\x04meta\"'\n" +
+	"\x15DownloadSecretRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\"!\n" +
+	"\tDataChunk\x12\x14\n" +
+	"\x05chunk\x18\x01 \x01(\fR\x05chunk\"\a\n" +
 	"\x05Empty*\x8a\x01\n" +
 	"\n" +
 	"SecretType\x12\x1b\n" +
@@ -634,12 +831,14 @@ const file_proto_gophkeeper_proto_rawDesc = "" +
 	"\x10SECRET_TYPE_CARD\x10\x042\x88\x01\n" +
 	"\vAuthService\x12=\n" +
 	"\bRegister\x12\x17.gophkeeper.AuthRequest\x1a\x18.gophkeeper.AuthResponse\x12:\n" +
-	"\x05Login\x12\x17.gophkeeper.AuthRequest\x1a\x18.gophkeeper.AuthResponse2\xb2\x02\n" +
+	"\x05Login\x12\x17.gophkeeper.AuthRequest\x1a\x18.gophkeeper.AuthResponse2\xbf\x03\n" +
 	"\fVaultService\x12F\n" +
 	"\fCreateSecret\x12\x1f.gophkeeper.CreateSecretRequest\x1a\x15.gophkeeper.SecretRef\x12F\n" +
 	"\fUpdateSecret\x12\x1f.gophkeeper.UpdateSecretRequest\x1a\x15.gophkeeper.SecretRef\x12B\n" +
-	"\fDeleteSecret\x12\x1f.gophkeeper.DeleteSecretRequest\x1a\x11.gophkeeper.Empty\x12N\n" +
-	"\vListSecrets\x12\x1e.gophkeeper.ListSecretsRequest\x1a\x1f.gophkeeper.ListSecretsResponseB5Z3github.com/vrnvgasu/gophKeeper/internal/proto;protob\x06proto3"
+	"\fDeleteSecret\x12\x1f.gophkeeper.DeleteSecretRequest\x1a\x11.gophkeeper.Empty\x12C\n" +
+	"\vListSecrets\x12\x1e.gophkeeper.ListSecretsRequest\x1a\x12.gophkeeper.Secret0\x01\x12H\n" +
+	"\fUploadSecret\x12\x1f.gophkeeper.UploadSecretRequest\x1a\x15.gophkeeper.SecretRef(\x01\x12L\n" +
+	"\x0eDownloadSecret\x12!.gophkeeper.DownloadSecretRequest\x1a\x15.gophkeeper.DataChunk0\x01B5Z3github.com/vrnvgasu/gophKeeper/internal/proto;protob\x06proto3"
 
 var (
 	file_proto_gophkeeper_proto_rawDescOnce sync.Once
@@ -654,42 +853,50 @@ func file_proto_gophkeeper_proto_rawDescGZIP() []byte {
 }
 
 var file_proto_gophkeeper_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_proto_gophkeeper_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_proto_gophkeeper_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_proto_gophkeeper_proto_goTypes = []any{
-	(SecretType)(0),             // 0: gophkeeper.SecretType
-	(*Secret)(nil),              // 1: gophkeeper.Secret
-	(*AuthRequest)(nil),         // 2: gophkeeper.AuthRequest
-	(*AuthResponse)(nil),        // 3: gophkeeper.AuthResponse
-	(*CreateSecretRequest)(nil), // 4: gophkeeper.CreateSecretRequest
-	(*SecretRef)(nil),           // 5: gophkeeper.SecretRef
-	(*UpdateSecretRequest)(nil), // 6: gophkeeper.UpdateSecretRequest
-	(*DeleteSecretRequest)(nil), // 7: gophkeeper.DeleteSecretRequest
-	(*ListSecretsRequest)(nil),  // 8: gophkeeper.ListSecretsRequest
-	(*ListSecretsResponse)(nil), // 9: gophkeeper.ListSecretsResponse
-	(*Empty)(nil),               // 10: gophkeeper.Empty
+	(SecretType)(0),               // 0: gophkeeper.SecretType
+	(*Secret)(nil),                // 1: gophkeeper.Secret
+	(*AuthRequest)(nil),           // 2: gophkeeper.AuthRequest
+	(*AuthResponse)(nil),          // 3: gophkeeper.AuthResponse
+	(*CreateSecretRequest)(nil),   // 4: gophkeeper.CreateSecretRequest
+	(*SecretRef)(nil),             // 5: gophkeeper.SecretRef
+	(*UpdateSecretRequest)(nil),   // 6: gophkeeper.UpdateSecretRequest
+	(*DeleteSecretRequest)(nil),   // 7: gophkeeper.DeleteSecretRequest
+	(*ListSecretsRequest)(nil),    // 8: gophkeeper.ListSecretsRequest
+	(*UploadSecretRequest)(nil),   // 9: gophkeeper.UploadSecretRequest
+	(*UploadSecretInfo)(nil),      // 10: gophkeeper.UploadSecretInfo
+	(*DownloadSecretRequest)(nil), // 11: gophkeeper.DownloadSecretRequest
+	(*DataChunk)(nil),             // 12: gophkeeper.DataChunk
+	(*Empty)(nil),                 // 13: gophkeeper.Empty
 }
 var file_proto_gophkeeper_proto_depIdxs = []int32{
 	0,  // 0: gophkeeper.Secret.type:type_name -> gophkeeper.SecretType
 	1,  // 1: gophkeeper.CreateSecretRequest.secret:type_name -> gophkeeper.Secret
 	1,  // 2: gophkeeper.UpdateSecretRequest.secret:type_name -> gophkeeper.Secret
-	1,  // 3: gophkeeper.ListSecretsResponse.secrets:type_name -> gophkeeper.Secret
-	2,  // 4: gophkeeper.AuthService.Register:input_type -> gophkeeper.AuthRequest
-	2,  // 5: gophkeeper.AuthService.Login:input_type -> gophkeeper.AuthRequest
-	4,  // 6: gophkeeper.VaultService.CreateSecret:input_type -> gophkeeper.CreateSecretRequest
-	6,  // 7: gophkeeper.VaultService.UpdateSecret:input_type -> gophkeeper.UpdateSecretRequest
-	7,  // 8: gophkeeper.VaultService.DeleteSecret:input_type -> gophkeeper.DeleteSecretRequest
-	8,  // 9: gophkeeper.VaultService.ListSecrets:input_type -> gophkeeper.ListSecretsRequest
-	3,  // 10: gophkeeper.AuthService.Register:output_type -> gophkeeper.AuthResponse
-	3,  // 11: gophkeeper.AuthService.Login:output_type -> gophkeeper.AuthResponse
-	5,  // 12: gophkeeper.VaultService.CreateSecret:output_type -> gophkeeper.SecretRef
-	5,  // 13: gophkeeper.VaultService.UpdateSecret:output_type -> gophkeeper.SecretRef
-	10, // 14: gophkeeper.VaultService.DeleteSecret:output_type -> gophkeeper.Empty
-	9,  // 15: gophkeeper.VaultService.ListSecrets:output_type -> gophkeeper.ListSecretsResponse
-	10, // [10:16] is the sub-list for method output_type
-	4,  // [4:10] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	10, // 3: gophkeeper.UploadSecretRequest.info:type_name -> gophkeeper.UploadSecretInfo
+	0,  // 4: gophkeeper.UploadSecretInfo.type:type_name -> gophkeeper.SecretType
+	2,  // 5: gophkeeper.AuthService.Register:input_type -> gophkeeper.AuthRequest
+	2,  // 6: gophkeeper.AuthService.Login:input_type -> gophkeeper.AuthRequest
+	4,  // 7: gophkeeper.VaultService.CreateSecret:input_type -> gophkeeper.CreateSecretRequest
+	6,  // 8: gophkeeper.VaultService.UpdateSecret:input_type -> gophkeeper.UpdateSecretRequest
+	7,  // 9: gophkeeper.VaultService.DeleteSecret:input_type -> gophkeeper.DeleteSecretRequest
+	8,  // 10: gophkeeper.VaultService.ListSecrets:input_type -> gophkeeper.ListSecretsRequest
+	9,  // 11: gophkeeper.VaultService.UploadSecret:input_type -> gophkeeper.UploadSecretRequest
+	11, // 12: gophkeeper.VaultService.DownloadSecret:input_type -> gophkeeper.DownloadSecretRequest
+	3,  // 13: gophkeeper.AuthService.Register:output_type -> gophkeeper.AuthResponse
+	3,  // 14: gophkeeper.AuthService.Login:output_type -> gophkeeper.AuthResponse
+	5,  // 15: gophkeeper.VaultService.CreateSecret:output_type -> gophkeeper.SecretRef
+	5,  // 16: gophkeeper.VaultService.UpdateSecret:output_type -> gophkeeper.SecretRef
+	13, // 17: gophkeeper.VaultService.DeleteSecret:output_type -> gophkeeper.Empty
+	1,  // 18: gophkeeper.VaultService.ListSecrets:output_type -> gophkeeper.Secret
+	5,  // 19: gophkeeper.VaultService.UploadSecret:output_type -> gophkeeper.SecretRef
+	12, // 20: gophkeeper.VaultService.DownloadSecret:output_type -> gophkeeper.DataChunk
+	13, // [13:21] is the sub-list for method output_type
+	5,  // [5:13] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_proto_gophkeeper_proto_init() }
@@ -697,13 +904,17 @@ func file_proto_gophkeeper_proto_init() {
 	if File_proto_gophkeeper_proto != nil {
 		return
 	}
+	file_proto_gophkeeper_proto_msgTypes[8].OneofWrappers = []any{
+		(*UploadSecretRequest_Info)(nil),
+		(*UploadSecretRequest_Chunk)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_gophkeeper_proto_rawDesc), len(file_proto_gophkeeper_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   10,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

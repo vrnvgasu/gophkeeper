@@ -94,14 +94,9 @@ func newUpdateBinaryCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "binary",
-		Short: "Обновить бинарные данные из файла",
+		Short: "Обновить бинарные данные из файла (потоковая загрузка)",
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			data, err := os.ReadFile(file)
-			if err != nil {
-				return fmt.Errorf("read file: %w", err)
-			}
-
-			return updateSecret(cmd, name, id, models.Binary, meta, data)
+			return updateBinary(cmd, name, id, meta, file)
 		},
 	}
 
@@ -186,4 +181,29 @@ func updateSecret(cmd *cobra.Command, name string, id int64, secretType models.S
 	fmt.Printf("секрет #%d обновлен: version=%d (выполните `sync`)\n", current.ID, version)
 
 	return nil
+}
+
+func updateBinary(cmd *cobra.Command, name string, id int64, meta, file string) error {
+	store, _, err := openStore()
+	if err != nil {
+		return err
+	}
+
+	cache, err := store.LoadCache()
+	if err != nil {
+		return err
+	}
+
+	current, err := findSecret(cache, name, id)
+	if err != nil {
+		return err
+	}
+
+	if meta == "" {
+		meta = current.Meta
+	}
+
+	return uploadBinary(cmd, &models.Secret{
+		ID: current.ID, Type: models.Binary, Name: current.Name, Meta: meta,
+	}, file)
 }

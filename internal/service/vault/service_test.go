@@ -3,6 +3,7 @@ package vault
 import (
 	"bytes"
 	"context"
+	"iter"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -147,6 +148,18 @@ func TestDelete_NotFound(t *testing.T) {
 	require.ErrorIs(t, svc.Delete(context.Background(), 1, 12345), ErrNotFound)
 }
 
+func collectList(t *testing.T, seq iter.Seq2[*models.Secret, error]) models.SecretList {
+	t.Helper()
+
+	var list models.SecretList
+	for sec, err := range seq {
+		require.NoError(t, err)
+		list = append(list, *sec)
+	}
+
+	return list
+}
+
 func TestList_DecryptsAndSanitizesTombstones(t *testing.T) {
 	t.Parallel()
 
@@ -158,11 +171,15 @@ func TestList_DecryptsAndSanitizesTombstones(t *testing.T) {
 	storage.EXPECT().ListSecrets(gomock.Any(), int64(1), int64(1)).Return(models.SecretList{
 		{ID: 2, Name: "b", Type: models.Text, Data: encB, Version: 2},
 		{ID: 3, Name: "dead", Type: models.Text, Data: []byte("garbage"), Deleted: true, Version: 3},
+		{ID: 4, Name: "blob", Type: models.Binary, Data: []byte("enc-binary"), Version: 4},
 	}, nil)
 
-	list, err := svc.List(ctx, 1, 1)
+	seq, err := svc.List(ctx, 1, 1)
 	require.NoError(t, err)
-	require.Len(t, list, 2)
+
+	list := collectList(t, seq)
+	require.Len(t, list, 3)
 	require.Equal(t, []byte("B"), list[0].Data)
 	require.Nil(t, list[1].Data, "tombstone must carry no data")
+	require.Nil(t, list[2].Data, "binary secret content must not be listed")
 }

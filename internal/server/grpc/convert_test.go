@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	models "github.com/vrnvgasu/gophKeeper/internal/model"
-	pb "github.com/vrnvgasu/gophKeeper/internal/proto"
 )
 
 func TestConvertRoundTrip(t *testing.T) {
@@ -26,14 +25,4 @@ func TestToModel_Nil(t *testing.T) {
 	t.Parallel()
 
 	require.NotNil(t, ToModel(nil), "ToModel(nil) should return empty struct, not nil")
-}
-
-func TestToProtoList(t *testing.T) {
-	t.Parallel()
-
-	list := models.SecretList{{ID: 1, Type: models.Text}, {ID: 2, Type: models.Binary}}
-	out := ToProtoList(list)
-	require.Len(t, out, 2)
-	require.Equal(t, int64(1), out[0].GetId())
-	require.Equal(t, pb.SecretType_SECRET_TYPE_BINARY, out[1].GetType())
 }

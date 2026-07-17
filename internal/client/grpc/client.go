@@ -3,7 +3,9 @@ package grpc
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
@@ -13,6 +15,9 @@ import (
 	models "github.com/vrnvgasu/gophKeeper/internal/model"
 	pb "github.com/vrnvgasu/gophKeeper/internal/proto"
 )
+
+// uploadChunkSize — размер чанка при потоковой загрузке бинарных данных.
+const uploadChunkSize = 64 * 1024
 
 // Client — обертка над gRPC-соединением с сервером.
 type Client struct {
@@ -117,18 +122,92 @@ func (c *Client) Delete(ctx context.Context, id int64) error {
 }
 
 // List возвращает секреты пользователя с версией больше sinceVersion.
+// Секреты приходят серверным стримом; содержимое бинарных секретов сервер
+// не включает — его следует получать через Download.
 func (c *Client) List(ctx context.Context, sinceVersion int64) (models.SecretList, error) {
-	resp, err := c.vault.ListSecrets(c.withToken(ctx), &pb.ListSecretsRequest{SinceVersion: sinceVersion})
+	stream, err := c.vault.ListSecrets(c.withToken(ctx), &pb.ListSecretsRequest{SinceVersion: sinceVersion})
 	if err != nil {
 		return nil, fmt.Errorf("grpc.List: %w", err)
 	}
 
-	list := make(models.SecretList, 0, len(resp.GetSecrets()))
-	for _, p := range resp.GetSecrets() {
+	var list models.SecretList
+	for {
+		p, err := stream.Recv()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return nil, fmt.Errorf("grpc.List Recv: %w", err)
+		}
 		list = append(list, *fromProto(p))
 	}
 
 	return list, nil
+}
+
+// Upload потоково загружает бинарный секрет на сервер чанками из r.
+func (c *Client) Upload(ctx context.Context, s *models.Secret, r io.Reader) (int64, int64, error) {
+	stream, err := c.vault.UploadSecret(c.withToken(ctx))
+	if err != nil {
+		return 0, 0, fmt.Errorf("grpc.Upload: %w", err)
+	}
+
+	info := &pb.UploadSecretRequest{Payload: &pb.UploadSecretRequest_Info{
+		Info: &pb.UploadSecretInfo{
+			Id:   s.ID,
+			Type: typeToProto[s.Type],
+			Name: s.Name,
+			Meta: s.Meta,
+		},
+	}}
+	if err = stream.Send(info); err != nil {
+		return 0, 0, fmt.Errorf("grpc.Upload Send info: %w", err)
+	}
+
+	buf := make([]byte, uploadChunkSize)
+	for {
+		n, err := r.Read(buf)
+		if n > 0 {
+			chunk := &pb.UploadSecretRequest{Payload: &pb.UploadSecretRequest_Chunk{Chunk: buf[:n]}}
+			if sendErr := stream.Send(chunk); sendErr != nil {
+				return 0, 0, fmt.Errorf("grpc.Upload Send chunk: %w", sendErr)
+			}
+		}
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return 0, 0, fmt.Errorf("grpc.Upload Read: %w", err)
+		}
+	}
+
+	resp, err := stream.CloseAndRecv()
+	if err != nil {
+		return 0, 0, fmt.Errorf("grpc.Upload CloseAndRecv: %w", err)
+	}
+
+	return resp.GetId(), resp.GetVersion(), nil
+}
+
+// Download потоково скачивает расшифрованное содержимое секрета в w.
+func (c *Client) Download(ctx context.Context, id int64, w io.Writer) error {
+	stream, err := c.vault.DownloadSecret(c.withToken(ctx), &pb.DownloadSecretRequest{Id: id})
+	if err != nil {
+		return fmt.Errorf("grpc.Download: %w", err)
+	}
+
+	for {
+		msg, err := stream.Recv()
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("grpc.Download Recv: %w", err)
+		}
+		if _, err = w.Write(msg.GetChunk()); err != nil {
+			return fmt.Errorf("grpc.Download Write: %w", err)
+		}
+	}
 }
 
 func (c *Client) withToken(ctx context.Context) context.Context {

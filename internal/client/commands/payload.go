@@ -51,7 +51,7 @@ func formatSecret(s *models.Secret) string {
 	case models.Text:
 		return fmt.Sprintf("%s\n  %s", head, string(s.Data))
 	case models.Binary:
-		return fmt.Sprintf("%s\n  <%d bytes of binary data>", head, len(s.Data))
+		return head + "\n  <бинарные данные хранятся на сервере; скачайте: get -o <file>>"
 	}
 
 	return head

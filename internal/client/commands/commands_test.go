@@ -73,7 +73,8 @@ func TestEncodeAndFormatSecret(t *testing.T) {
 
 	require.Contains(t, formatSecret(&models.Secret{Type: models.Text, Data: []byte("note")}), "note")
 
-	require.Contains(t, formatSecret(&models.Secret{Type: models.Binary, Data: []byte{1, 2, 3}}), "3 bytes")
+	// Содержимое бинарных секретов не хранится в кеше — подсказываем скачать.
+	require.Contains(t, formatSecret(&models.Secret{Type: models.Binary}), "скачайте")
 }
 
 func TestExecuteBuildsCommandTree(t *testing.T) {

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"iter"
 	"time"
 
 	models "github.com/vrnvgasu/gophKeeper/internal/model"
@@ -107,25 +108,54 @@ func (s *Service) Delete(ctx context.Context, userID, id int64) error {
 	return nil
 }
 
-// List возвращает расшифрованные секреты пользователя с версией больше sinceVersion.
-// Удаленные секреты включаются для корректной синхронизации.
-func (s *Service) List(ctx context.Context, userID, sinceVersion int64) (models.SecretList, error) {
+// List возвращает ленивый итератор по секретам пользователя с версией больше
+// sinceVersion; расшифровка выполняется по мере обхода. Удаленные секреты
+// включаются для корректной синхронизации. Содержимое бинарных секретов
+// не включается — его отдает Get (потоковая выгрузка).
+func (s *Service) List(ctx context.Context, userID, sinceVersion int64) (iter.Seq2[*models.Secret, error], error) {
 	list, err := s.storage.ListSecrets(ctx, userID, sinceVersion)
 	if err != nil {
 		return nil, fmt.Errorf("vault.List ListSecrets: %w", err)
 	}
 
-	for i := range list {
-		if list[i].Deleted {
-			list[i].Data = nil
-			continue
+	return func(yield func(*models.Secret, error) bool) {
+		for i := range list {
+			sec := &list[i]
+			if sec.Deleted || sec.Type == models.Binary {
+				sec.Data = nil
+			} else if err := s.decrypt(sec); err != nil {
+				yield(nil, err)
+
+				return
+			}
+
+			if !yield(sec, nil) {
+				return
+			}
 		}
-		if err = s.decrypt(&list[i]); err != nil {
-			return nil, err
+	}, nil
+}
+
+// Get возвращает расшифрованный секрет пользователя.
+func (s *Service) Get(ctx context.Context, userID, id int64) (*models.Secret, error) {
+	sec, err := s.storage.GetSecret(ctx, userID, id)
+	if err != nil {
+		if errors.Is(err, repository.ErrNotFound) {
+			return nil, ErrNotFound
 		}
+
+		return nil, fmt.Errorf("vault.Get GetSecret: %w", err)
 	}
 
-	return list, nil
+	if sec.Deleted {
+		return nil, ErrNotFound
+	}
+
+	if err = s.decrypt(sec); err != nil {
+		return nil, err
+	}
+
+	return sec, nil
 }
 
 func (s *Service) decrypt(sec *models.Secret) error {

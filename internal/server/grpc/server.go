@@ -26,6 +26,7 @@ func NewServer(
 ) (*Server, error) {
 	opts := []grpc.ServerOption{
 		grpc.ChainUnaryInterceptor(AuthInterceptor(tokens)),
+		grpc.ChainStreamInterceptor(AuthStreamInterceptor(tokens)),
 	}
 
 	if cnf.TLSCert != "" && cnf.TLSKey != "" {

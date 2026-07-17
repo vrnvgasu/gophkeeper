@@ -49,9 +49,7 @@ func run() error {
 		return fmt.Errorf("could not initialize logger: %w", err)
 	}
 
-	logger.Log.Infof("Build version: %s", buildVersion)
-	logger.Log.Infof("Build date: %s", buildDate)
-	logger.Log.Infof("Build commit: %s", buildCommit)
+	logger.Log.Info("build info", "version", buildVersion, "date", buildDate, "commit", buildCommit)
 
 	store, closeStorage, err := initStorage(ctx, cnf)
 	if err != nil {
@@ -76,7 +74,7 @@ func run() error {
 	g, gCtx := errgroup.WithContext(ctx)
 
 	g.Go(func() error {
-		logger.Log.Infof("starting gRPC server on: %s", cnf.GRPCAddress)
+		logger.Log.Info("starting gRPC server", "address", cnf.GRPCAddress)
 		if err := srv.Run(); err != nil {
 			return fmt.Errorf("server error: %w", err)
 		}
