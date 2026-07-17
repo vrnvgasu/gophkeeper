@@ -155,7 +155,10 @@ func createSecret(cmd *cobra.Command, secret *models.Secret) error {
 	}
 	defer client.Close()
 
-	id, version, err := client.Create(cmdContext(cmd), secret)
+	ctx, cancel := cmdContext(cmd)
+	defer cancel()
+
+	id, version, err := client.Create(ctx, secret)
 	if err != nil {
 		return err
 	}

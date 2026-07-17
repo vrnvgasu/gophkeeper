@@ -3,11 +3,14 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"os"
 	"os/signal"
 	"syscall"
+
+	"golang.org/x/sync/errgroup"
 
 	"github.com/vrnvgasu/gophKeeper/internal/logger"
 	grpcserver "github.com/vrnvgasu/gophKeeper/internal/server/grpc"
@@ -31,6 +34,13 @@ func main() {
 
 func run() error {
 	cnf := parseFlags()
+
+	if cnf.JWTSecret == "" {
+		return errors.New("JWT secret is required: set flag --jwt-secret or env JWT_SECRET")
+	}
+	if cnf.EncryptionKey == "" {
+		return errors.New("encryption key is required: set flag --encryption-key or env ENCRYPTION_KEY")
+	}
 
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGQUIT)
 	defer cancel()
@@ -63,22 +73,24 @@ func run() error {
 		return fmt.Errorf("could not create gRPC server: %w", err)
 	}
 
-	serverErr := make(chan error, 1)
-	go func() {
+	g, gCtx := errgroup.WithContext(ctx)
+
+	g.Go(func() error {
 		logger.Log.Infof("starting gRPC server on: %s", cnf.GRPCAddress)
 		if err := srv.Run(); err != nil {
-			serverErr <- err
+			return fmt.Errorf("server error: %w", err)
 		}
-	}()
 
-	select {
-	case <-ctx.Done():
+		return nil
+	})
+
+	g.Go(func() error {
+		<-gCtx.Done()
 		logger.Log.Info("shutting down server")
-	case err := <-serverErr:
-		return fmt.Errorf("server error: %w", err)
-	}
+		srv.Stop()
 
-	srv.Stop()
+		return nil
+	})
 
-	return nil
+	return g.Wait()
 }

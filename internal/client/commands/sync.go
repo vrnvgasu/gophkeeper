@@ -29,7 +29,10 @@ func newSyncCmd() *cobra.Command {
 				return err
 			}
 
-			changes, err := client.List(cmdContext(cmd), cnf.SyncVersion)
+			ctx, cancel := cmdContext(cmd)
+			defer cancel()
+
+			changes, err := client.List(ctx, cnf.SyncVersion)
 			if err != nil {
 				return err
 			}

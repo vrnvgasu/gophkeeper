@@ -29,7 +29,9 @@ make generate           # перегенерировать protobuf и моки
 
 ## Запуск сервера
 
-Серверу необходим PostgreSQL (`-d`/`DATABASE_DSN` обязателен):
+Серверу необходимы PostgreSQL (`-d`/`DATABASE_DSN`), JWT-секрет
+(`--jwt-secret`/`JWT_SECRET`) и ключ шифрования
+(`--encryption-key`/`ENCRYPTION_KEY`) — без них сервер не стартует:
 
 ```sh
 make infra-up

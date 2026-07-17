@@ -119,7 +119,10 @@ func newDeleteCmd() *cobra.Command {
 			}
 			defer client.Close()
 
-			if err = client.Delete(cmdContext(cmd), secret.ID); err != nil {
+			ctx, cancel := cmdContext(cmd)
+			defer cancel()
+
+			if err = client.Delete(ctx, secret.ID); err != nil {
 				return err
 			}
 

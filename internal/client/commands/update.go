@@ -173,7 +173,10 @@ func updateSecret(cmd *cobra.Command, name string, id int64, secretType models.S
 	}
 	defer client.Close()
 
-	version, err := client.Update(cmdContext(cmd), &models.Secret{
+	ctx, cancel := cmdContext(cmd)
+	defer cancel()
+
+	version, err := client.Update(ctx, &models.Secret{
 		ID: current.ID, Type: secretType, Name: current.Name, Meta: meta, Data: data,
 	})
 	if err != nil {

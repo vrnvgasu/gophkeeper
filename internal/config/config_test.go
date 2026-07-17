@@ -12,7 +12,9 @@ func TestNewServerCnf_Defaults(t *testing.T) {
 	c := NewServerCnf()
 	require.NotEmpty(t, c.GRPCAddress)
 	require.NotZero(t, c.TokenTTL)
-	require.NotEmpty(t, c.EncryptionKey)
+	// У секретов нет значений по умолчанию — их обязан задать оператор.
+	require.Empty(t, c.JWTSecret)
+	require.Empty(t, c.EncryptionKey)
 }
 
 func TestNewClientCnf_Defaults(t *testing.T) {

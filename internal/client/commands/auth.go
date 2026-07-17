@@ -56,11 +56,14 @@ func authenticate(cmd *cobra.Command, login, password string, register bool) err
 	}
 	defer client.Close()
 
+	ctx, cancel := cmdContext(cmd)
+	defer cancel()
+
 	var token string
 	if register {
-		token, err = client.Register(cmdContext(cmd), login, password)
+		token, err = client.Register(ctx, login, password)
 	} else {
-		token, err = client.Login(cmdContext(cmd), login, password)
+		token, err = client.Login(ctx, login, password)
 	}
 	if err != nil {
 		return err

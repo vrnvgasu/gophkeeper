@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -84,12 +85,15 @@ func requireAuth(cnf *config.ClientCnf) (*clientgrpc.Client, error) {
 	return dial(cnf)
 }
 
-func cmdContext(cmd *cobra.Command) context.Context {
-	if ctx := cmd.Context(); ctx != nil {
-		return ctx
+const cmdTimeout = 15 * time.Second
+
+func cmdContext(cmd *cobra.Command) (context.Context, context.CancelFunc) {
+	ctx := cmd.Context()
+	if ctx == nil {
+		ctx = context.Background()
 	}
 
-	return context.Background()
+	return context.WithTimeout(ctx, cmdTimeout)
 }
 
 func newVersionCmd() *cobra.Command {
