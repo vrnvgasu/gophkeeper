@@ -1,0 +1,9 @@
+/bin/
+/certs/
+coverage.out
+coverage_all.out
+cover.out
+*.test
+*.prof
+.idea/
+.DS_Store
